@@ -1,0 +1,390 @@
+<?xml version="1.0" encoding="utf-8"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="robot_sim_robot">
+  <xacro:arg name="geometry_config" default="$(find robot_sim)/config/robot_geometry.yaml"/>
+  <xacro:property name="cfg" value="${xacro.load_yaml('$(arg geometry_config)')}"/>
+
+  <xacro:property name="drive" value="${cfg['drive']}"/>
+  <xacro:property name="cam" value="${cfg['sensors']['camera']}"/>
+  <xacro:property name="tof" value="${cfg['sensors']['tof']}"/>
+  <xacro:property name="imu" value="${cfg['sensors']['imu']}"/>
+
+  <xacro:property name="wheel_r" value="${drive['wheel_radius']}"/>
+  <xacro:property name="wheel_sep" value="${drive['wheel_separation']}"/>
+  <xacro:property name="wheel_w" value="${drive['wheel_width']}"/>
+  <xacro:property name="wheel_m" value="${drive['wheel_mass']}"/>
+  <xacro:property name="chassis_m" value="${drive['chassis_mass']}"/>
+  <xacro:property name="caster_r" value="${drive['caster_radius']}"/>
+  <xacro:property name="caster_x" value="${drive['caster_x']}"/>
+  <xacro:property name="caster_m" value="${drive['caster_mass']}"/>
+
+  <!-- Inertia helper macros -->
+  <xacro:macro name="box_inertia" params="m x y z">
+    <inertia
+      ixx="${m * (y*y + z*z) / 12.0}" ixy="0" ixz="0"
+      iyy="${m * (x*x + z*z) / 12.0}" iyz="0"
+      izz="${m * (x*x + y*y) / 12.0}"/>
+  </xacro:macro>
+
+  <xacro:macro name="cylinder_inertia" params="m r h">
+    <inertia
+      ixx="${m * (3.0*r*r + h*h) / 12.0}" ixy="0" ixz="0"
+      iyy="${m * (3.0*r*r + h*h) / 12.0}" iyz="0"
+      izz="${0.5 * m * r * r}"/>
+  </xacro:macro>
+
+  <xacro:macro name="sphere_inertia" params="m r">
+    <inertia
+      ixx="${0.4 * m * r * r}" ixy="0" ixz="0"
+      iyy="${0.4 * m * r * r}" iyz="0"
+      izz="${0.4 * m * r * r}"/>
+  </xacro:macro>
+
+  <!-- Base link sits at the midpoint of the rear differential-drive axle -->
+  <link name="base_link"/>
+
+  <link name="base_footprint"/>
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="base_footprint"/>
+    <origin xyz="0 0 ${-wheel_r}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Chassis body: CAD visual preserved, clean primitive collision for stable physics -->
+  <link name="Robot_Body">
+    <inertial>
+      <origin xyz="0 0.04 0" rpy="0 0 0"/>
+      <mass value="${chassis_m}"/>
+      <xacro:box_inertia m="${chassis_m}" x="0.38" y="0.17" z="0.27"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://robot_sim/meshes/Robot_Body.STL"/>
+      </geometry>
+      <material name="chassis_gray">
+        <color rgba="0.792 0.820 0.933 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.005 0.039 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.38 0.17 0.27"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="base_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="Robot_Body"/>
+    <origin xyz="0.143804 0.0 0.032413" rpy="1.5707963267948966 0 0"/>
+  </joint>
+
+  <!-- Rear Left Drive Wheel (+Y in base_link; +Z in link frame = +Y_base) -->
+  <link name="RL_Wheel">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="${wheel_m}"/>
+      <xacro:cylinder_inertia m="${wheel_m}" r="${wheel_r}" h="${wheel_w}"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://robot_sim/meshes/RL_Wheel.STL"/>
+      </geometry>
+      <material name="wheel_dark">
+        <color rgba="0.25 0.27 0.30 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="${wheel_r}" length="${wheel_w}"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="RL_Joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="RL_Wheel"/>
+    <origin xyz="0.0 ${wheel_sep / 2.0} 0.0" rpy="-1.5707963267948966 0 0"/>
+    <axis xyz="0 0 1"/>
+    <dynamics damping="0.01" friction="0.0"/>
+  </joint>
+
+  <!-- Rear Right Drive Wheel (-Y in base_link; -Z in link frame = +Y_base) -->
+  <link name="RR_Wheel">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="${wheel_m}"/>
+      <xacro:cylinder_inertia m="${wheel_m}" r="${wheel_r}" h="${wheel_w}"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://robot_sim/meshes/RR_Wheel.STL"/>
+      </geometry>
+      <material name="wheel_dark">
+        <color rgba="0.25 0.27 0.30 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="${wheel_r}" length="${wheel_w}"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="RR_Joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="RR_Wheel"/>
+    <origin xyz="0.0 ${-wheel_sep / 2.0} 0.0" rpy="1.5707963267948966 0 0"/>
+    <axis xyz="0 0 -1"/>
+    <dynamics damping="0.01" friction="0.0"/>
+  </joint>
+
+  <!-- Single centered front caster (fixed frictionless sphere per Lab 3.1) -->
+  <link name="caster_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="${caster_m}"/>
+      <xacro:sphere_inertia m="${caster_m}" r="${caster_r}"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <sphere radius="${caster_r}"/>
+      </geometry>
+      <material name="caster_silver">
+        <color rgba="0.6 0.65 0.7 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <sphere radius="${caster_r}"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="caster_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_link"/>
+    <origin xyz="${caster_x} 0.0 ${-wheel_r + caster_r}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Sensors attached directly to base_link using robot_geometry.yaml -->
+  <link name="imu_link">
+    <inertial>
+      <mass value="0.02"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <xacro:box_inertia m="0.02" x="0.02" y="0.02" z="0.01"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.02 0.02 0.01"/>
+      </geometry>
+      <material name="imu_blue">
+        <color rgba="0.1 0.3 0.8 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="${imu['xyz'][0]} ${imu['xyz'][1]} ${imu['xyz'][2]}"
+            rpy="${imu['rpy'][0]} ${imu['rpy'][1]} ${imu['rpy'][2]}"/>
+  </joint>
+
+  <link name="tof_link">
+    <inertial>
+      <mass value="0.01"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <xacro:box_inertia m="0.01" x="0.014" y="0.025" z="0.012"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.014 0.025 0.012"/>
+      </geometry>
+      <material name="tof_purple">
+        <color rgba="0.5 0.1 0.7 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="tof_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="tof_link"/>
+    <origin xyz="${tof['xyz'][0]} ${tof['xyz'][1]} ${tof['xyz'][2]}"
+            rpy="${tof['rpy'][0]} ${tof['rpy'][1]} ${tof['rpy'][2]}"/>
+  </joint>
+
+  <link name="camera_link">
+    <inertial>
+      <mass value="0.15"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <xacro:box_inertia m="0.15" x="0.04" y="0.16" z="0.04"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.04 0.16 0.04"/>
+      </geometry>
+      <material name="camera_black">
+        <color rgba="0.12 0.12 0.12 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="camera_mount_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="${cam['xyz'][0]} ${cam['xyz'][1]} ${cam['xyz'][2]}"
+            rpy="${cam['rpy'][0]} ${cam['rpy'][1]} ${cam['rpy'][2]}"/>
+  </joint>
+
+  <link name="camera_optical_frame"/>
+  <joint name="camera_optical_joint" type="fixed">
+    <parent link="camera_link"/>
+    <child link="camera_optical_frame"/>
+    <origin xyz="0 0 0" rpy="-1.5707963267948966 0 -1.5707963267948966"/>
+  </joint>
+
+  <!-- ROS2 Control: Rear differential-drive wheels + IMU -->
+  <ros2_control name="RobotSystem" type="system">
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+    <joint name="RL_Joint">
+      <command_interface name="velocity"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="RR_Joint">
+      <command_interface name="velocity"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <sensor name="imu_sensor">
+      <state_interface name="orientation.x"/>
+      <state_interface name="orientation.y"/>
+      <state_interface name="orientation.z"/>
+      <state_interface name="orientation.w"/>
+      <state_interface name="angular_velocity.x"/>
+      <state_interface name="angular_velocity.y"/>
+      <state_interface name="angular_velocity.z"/>
+      <state_interface name="linear_acceleration.x"/>
+      <state_interface name="linear_acceleration.y"/>
+      <state_interface name="linear_acceleration.z"/>
+    </sensor>
+  </ros2_control>
+
+  <!-- Gazebo contact friction -->
+  <gazebo reference="RL_Wheel">
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+  </gazebo>
+  <gazebo reference="RR_Wheel">
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+  </gazebo>
+  <gazebo reference="caster_link">
+    <mu1>0.0</mu1>
+    <mu2>0.0</mu2>
+  </gazebo>
+
+  <!-- Gazebo plugins -->
+  <gazebo>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+    <plugin name="gz_ros2_control::GazeboSimROS2ControlPlugin" filename="gz_ros2_control-system">
+      <parameters>$(find robot_sim)/config/robot_controllers.yaml</parameters>
+    </plugin>
+  </gazebo>
+
+  <!-- MPU6050 IMU sensor -->
+  <gazebo reference="imu_link">
+    <sensor name="imu_sensor" type="imu">
+      <always_on>true</always_on>
+      <update_rate>${imu['update_rate']}</update_rate>
+      <topic>imu</topic>
+      <gz_frame_id>imu_link</gz_frame_id>
+      <imu>
+        <angular_velocity>
+          <z>
+            <noise type="gaussian">
+              <mean>0.0</mean>
+              <stddev>0.002</stddev>
+            </noise>
+          </z>
+        </angular_velocity>
+      </imu>
+    </sensor>
+  </gazebo>
+
+  <!-- VL53L0X ToF approximation: 25 deg horizontal cone -->
+  <gazebo reference="tof_link">
+    <sensor name="tof_sensor" type="gpu_lidar">
+      <always_on>1</always_on>
+      <update_rate>${tof['update_rate']}</update_rate>
+      <visualize>true</visualize>
+      <topic>tof/scan</topic>
+      <gz_frame_id>tof_link</gz_frame_id>
+      <ray>
+        <scan>
+          <horizontal>
+            <samples>${tof['samples']}</samples>
+            <resolution>1</resolution>
+            <min_angle>${-tof['fov_rad'] / 2.0}</min_angle>
+            <max_angle>${tof['fov_rad'] / 2.0}</max_angle>
+          </horizontal>
+          <vertical>
+            <samples>1</samples>
+            <resolution>1</resolution>
+            <min_angle>0</min_angle>
+            <max_angle>0</max_angle>
+          </vertical>
+        </scan>
+        <range>
+          <min>${tof['range_min']}</min>
+          <max>${tof['range_max']}</max>
+          <resolution>0.001</resolution>
+        </range>
+      </ray>
+    </sensor>
+  </gazebo>
+
+  <!-- Orbbec Astra Pro: RGB + Depth (>= 0.6 m min range) -->
+  <gazebo reference="camera_link">
+    <sensor name="camera_rgb_sensor" type="camera">
+      <always_on>true</always_on>
+      <update_rate>${cam['fps']}</update_rate>
+      <topic>camera/color/image_raw</topic>
+      <camera>
+        <camera_info_topic>camera/color/camera_info</camera_info_topic>
+        <optical_frame_id>camera_optical_frame</optical_frame_id>
+        <horizontal_fov>${cam['horizontal_fov']}</horizontal_fov>
+        <image>
+          <width>${cam['width']}</width>
+          <height>${cam['height']}</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip>
+          <near>${cam['rgb_near']}</near>
+          <far>${cam['rgb_far']}</far>
+        </clip>
+      </camera>
+    </sensor>
+    <sensor name="camera_depth_sensor" type="depth_camera">
+      <always_on>true</always_on>
+      <update_rate>${cam['fps']}</update_rate>
+      <topic>camera/depth/image_raw</topic>
+      <camera>
+        <camera_info_topic>camera/depth/camera_info</camera_info_topic>
+        <optical_frame_id>camera_optical_frame</optical_frame_id>
+        <horizontal_fov>${cam['horizontal_fov']}</horizontal_fov>
+        <image>
+          <width>${cam['width']}</width>
+          <height>${cam['height']}</height>
+          <format>R_FLOAT32</format>
+        </image>
+        <clip>
+          <near>${cam['depth_near']}</near>
+          <far>${cam['depth_far']}</far>
+        </clip>
+      </camera>
+    </sensor>
+  </gazebo>
+</robot>

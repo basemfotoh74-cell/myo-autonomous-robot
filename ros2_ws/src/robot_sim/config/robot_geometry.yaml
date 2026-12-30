@@ -1,0 +1,43 @@
+# Single source of truth for robot chassis, drive geometry, and sensor mounts.
+# All sensor poses are expressed in base_link (centered on the rear drive axle).
+# Frame convention (REP-103): +X forward, +Y left, +Z up.
+
+drive:
+  wheel_radius: 0.0507
+  wheel_separation: 0.3514
+  wheel_width: 0.04
+  wheel_mass: 0.15
+  chassis_mass: 2.0
+  caster_radius: 0.025
+  caster_x: 0.265
+  caster_mass: 0.10
+
+sensors:
+  camera:
+    # Orbbec Astra Pro mounted on the upper front of the chassis.
+    xyz: [0.25, 0.0, 0.145]
+    rpy: [0.0, 0.3054, 0.0]
+    width: 640
+    height: 480
+    fps: 30
+    horizontal_fov: 1.047
+    rgb_near: 0.05
+    rgb_far: 8.0
+    depth_near: 0.60
+    depth_far: 8.0
+
+  tof:
+    # GY-53 / VL53L0XV2 mounted on the front face of the chassis; 25 deg cone (0.4363 rad).
+    xyz: [0.32, 0.0, 0.09]
+    rpy: [0.0, 0.0, 0.0]
+    update_rate: 30
+    fov_rad: 0.4363
+    samples: 11
+    range_min: 0.03
+    range_max: 2.0
+
+  imu:
+    # Provisional MPU6050 mount on chassis.
+    xyz: [0.14, 0.0, 0.05]
+    rpy: [0.0, 0.0, 0.0]
+    update_rate: 50

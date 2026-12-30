@@ -1,0 +1,25 @@
+# Relative to base_link, the ground projection of the wheel axle midpoint.
+# Fill sensor x/y/z and rpy from physical mounting measurements before floor driving.
+camera_height_m: 0.17
+# Measured from both tapes in the 2026-12-24 camera frame (they become parallel here).
+camera_pitch_deg: 2.1
+camera_x: 0.0
+camera_y: 0.0
+# Tape CENTRE to centre: consistent with 0.17 m height and the measured frame.
+lane_spacing_m: 0.435
+imu_xyz: [0.0, 0.0, 0.0]
+imu_rpy: [0.0, 0.0, 0.0]
+range_xyz: [0.0, 0.0, 0.0]
+range_rpy: [0.0, 0.0, 0.0]
+front_bumper_x: 0.0
+# Low initial chassis speed; wheel firmware additionally caps wheel speeds.
+# 0.20 with the 0.20 m/s firmware; set_speed.sh fast raises both. Gains tuned for the measured 0.8 s wheel + 0.4 s camera delay.
+linear_speed: 0.20
+min_linear_speed: 0.16
+lateral_gain: 0.5
+heading_gain: 0.2
+yaw_rate_damping: 0.20
+linear_acceleration: 0.30
+angular_acceleration: 1.0
+max_angular_speed: 0.40
+track_finish_distance: 10.0

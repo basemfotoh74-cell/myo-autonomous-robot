@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.vscode/
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+esp32/imu_lane/build/
+raspberry_pi/reference/*
+!raspberry_pi/reference/.gitkeep
+*.so

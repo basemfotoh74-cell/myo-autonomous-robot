@@ -1,0 +1,26 @@
+image_width: 640
+image_height: 480
+camera_name: myo_rgb
+camera_matrix:
+  rows: 3
+  cols: 3
+  data: [595.66224,   0.     , 330.8658 ,
+           0.     , 600.48285, 236.75589,
+           0.     ,   0.     ,   1.     ]
+distortion_model: plumb_bob
+distortion_coefficients:
+  rows: 1
+  cols: 5
+  data: [0.213024, -0.353171, -0.001144, 0.004037, 0.000000]
+rectification_matrix:
+  rows: 3
+  cols: 3
+  data: [1., 0., 0.,
+         0., 1., 0.,
+         0., 0., 1.]
+projection_matrix:
+  rows: 3
+  cols: 4
+  data: [613.86816,   0.     , 332.43115,   0.     ,
+           0.     , 620.19641, 235.87418,   0.     ,
+           0.     ,   0.     ,   1.     ,   0.     ]

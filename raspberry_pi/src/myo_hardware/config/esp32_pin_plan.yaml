@@ -1,0 +1,18 @@
+# Proposed assignments, to be checked and updated once hardware arrives.
+left_motor:
+  enable_pwm_gpio: 25
+  in1_gpio: 26
+  in2_gpio: 27
+  encoder_a_gpio: 32
+  encoder_b_gpio: 33
+right_motor:
+  enable_pwm_gpio: 14
+  in1_gpio: 18
+  in2_gpio: 19
+  encoder_a_gpio: 34
+  encoder_b_gpio: 35
+# GPIO34/35 require external pullups when the encoders need them.
+# Confirm electrical levels before connecting encoder outputs to the ESP32.
+encoder_counts_per_wheel_revolution: null
+wheel_radius_m: null
+wheel_separation_m: null
